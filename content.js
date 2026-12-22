@@ -2,6 +2,19 @@
 const PORTAL_HOSTNAME = 'stdportal.tdtu.edu.vn';
 const ELEARN_HOSTNAME = 'elearning.tdtu.edu.vn';
 const TKB_HOSTNAME = 'lichhoc-lichthi.tdtu.edu.vn';
+const WIFI_ATTEMPT_STORAGE_KEY = 'staytdtu_wifi_last_attempt';
+const WIFI_RETRY_COOLDOWN_MS = 15000;
+const WIFI_SUBMIT_DELAY_MS = 300;
+const WIFI_FAILURE_PATTERNS = [
+    'authentication failed',
+    'login failed',
+    'invalid',
+    'incorrect',
+    'sai mật khẩu',
+    'sai tài khoản',
+    'đăng nhập thất bại',
+    'thất bại'
+];
 
 function triggerInputEvents(element, value) {
     if (element && value) {
@@ -170,26 +183,133 @@ function handleTimetable(data) {
     }
 }
 
+function resolveWifiCredentials(data) {
+    const rawUsername = data.wifiUsePortalAccount ? data.portalMssv : data.wifiUsername;
+    const rawPassword = data.wifiUsePortalAccount ? data.portalPassword : data.wifiPassword;
+    const username = typeof rawUsername === 'string' ? rawUsername.trim() : '';
+    const password = typeof rawPassword === 'string' ? rawPassword : '';
+
+    if (!username || !password.trim()) {
+        return null;
+    }
+
+    return { username, password };
+}
+
+function hasWifiAuthFailure(bodyText) {
+    const normalized = (bodyText || '').toLowerCase();
+    return WIFI_FAILURE_PATTERNS.some((pattern) => normalized.includes(pattern));
+}
+
+function canAttemptWifiLogin(magic, now = Date.now()) {
+    try {
+        const raw = sessionStorage.getItem(WIFI_ATTEMPT_STORAGE_KEY);
+        if (!raw) return true;
+
+        const record = JSON.parse(raw);
+        if (!record || typeof record !== 'object') return true;
+        if (magic && record.magic === magic) return false;
+        if (typeof record.ts === 'number' && (now - record.ts) < WIFI_RETRY_COOLDOWN_MS) {
+            return false;
+        }
+    } catch {
+        return true;
+    }
+
+    return true;
+}
+
+function recordWifiAttempt(magic, now = Date.now()) {
+    try {
+        sessionStorage.setItem(WIFI_ATTEMPT_STORAGE_KEY, JSON.stringify({ magic: magic || '', ts: now }));
+    } catch {
+        // Ignore blocked sessionStorage in restricted contexts
+    }
+}
+
+function handleWifi(data, currentUrl) {
+    if (!data.wifiAutoLogin) return;
+
+    const creds = resolveWifiCredentials(data);
+    if (!creds) return;
+
+    const hostname = window.location.hostname.toLowerCase();
+    const isLikelyFortiGate = currentUrl.includes('/fgtauth') ||
+        hostname.includes('wifi') ||
+        Boolean(document.querySelector('input[name="magic"]'));
+
+    if (!isLikelyFortiGate) return;
+
+    const trySubmit = () => {
+        const userField = document.getElementById('inputUsername');
+        const passField = document.getElementById('inputPassword');
+        const form = userField ? userField.closest('form') : null;
+        const magicField = form ? form.querySelector('input[name="magic"]') : null;
+        const loginBtn = form ? form.querySelector('button[type="submit"], input[type="submit"]') : null;
+
+        if (!(userField && passField && magicField && loginBtn)) {
+            return false;
+        }
+
+        const bodyText = document.body ? document.body.innerText : '';
+        if (hasWifiAuthFailure(bodyText)) {
+            return true;
+        }
+
+        const magic = magicField.value || '';
+        if (!canAttemptWifiLogin(magic)) {
+            return true;
+        }
+
+        recordWifiAttempt(magic);
+        triggerInputEvents(userField, creds.username);
+        triggerInputEvents(passField, creds.password);
+        setTimeout(() => loginBtn.click(), WIFI_SUBMIT_DELAY_MS);
+        return true;
+    };
+
+    if (trySubmit()) return;
+
+    let attempts = 0;
+    const maxAttempts = 33; // ~10 seconds at 300ms
+    const attemptLogin = setInterval(() => {
+        attempts++;
+        if (trySubmit() || attempts >= maxAttempts) {
+            clearInterval(attemptLogin);
+        }
+    }, 300);
+}
+
 chrome.storage.local.get([
-    'isPortalActive', 'isElearnActive',
+    'isPortalActive', 'isElearnActive', 'isWifiActive',
     'portalMssv', 'portalPassword', 'portalAutoLogin', 'portalKeepAlive', 'portalBlockAds', 'portalAutoMain',
     'portalAutoTKB', 'portalTKBWeekly', 'portalTKBSemester',
-    'elearnMssv', 'elearnPassword', 'elearnAutoLogin', 'elearnKeepAlive', 'elearnAutoDashboard'
+    'elearnMssv', 'elearnPassword', 'elearnAutoLogin', 'elearnKeepAlive', 'elearnAutoDashboard',
+    'wifiUsePortalAccount', 'wifiUsername', 'wifiPassword', 'wifiAutoLogin'
 ], (data) => {
     const portalActive = data.isPortalActive !== false;
     const elearnActive = data.isElearnActive !== false;
+    const wifiActive = data.isWifiActive !== false;
     const currentUrl = window.location.href.toLowerCase();
     const hostname = window.location.hostname.toLowerCase();
+    const isPortalHost = hostname.includes(PORTAL_HOSTNAME);
+    const isTkbHost = hostname.includes(TKB_HOSTNAME);
+    const isElearnHost = hostname.includes(ELEARN_HOSTNAME);
+    const isTdtuHost = hostname === 'tdtu.edu.vn' || hostname.endsWith('.tdtu.edu.vn');
 
-    if (hostname.includes(PORTAL_HOSTNAME) && portalActive) {
+    if (isPortalHost && portalActive) {
         handlePortal(data, currentUrl);
     }
 
-    if (hostname.includes(TKB_HOSTNAME) && portalActive) {
+    if (isTkbHost && portalActive) {
         handleTimetable(data);
     }
 
-    if (hostname.includes(ELEARN_HOSTNAME) && elearnActive) {
+    if (isElearnHost && elearnActive) {
         handleElearning(data, currentUrl);
+    }
+
+    if (wifiActive && isTdtuHost && !isPortalHost && !isTkbHost && !isElearnHost) {
+        handleWifi(data, currentUrl);
     }
 });

@@ -1,6 +1,6 @@
 # TDTU Two-in-One Optimizer
 
-An extension designed to automate the login process and prevent session timeouts (auto-logout) for both the TDTU Student Portal and E-Learning platforms. It features an intuitive UI with independent toggles for each system.
+An extension designed to automate the login process and prevent session timeouts (auto-logout) for the TDTU Student Portal, E-Learning, and Campus WiFi platforms. It features an intuitive UI with independent toggles for each system.
 
 ## Features
 
@@ -9,10 +9,11 @@ An extension designed to automate the login process and prevent session timeouts
   <img src="https://github.com/user-attachments/assets/79e5a13d-7256-45bc-825f-0ec5e86fa429" width="350" alt="Elearning UI">
 </p>
 
-* **Auto Login:** Automatically fills in credentials and logs you into the Portal and E-Learning systems.
+* **Auto Login:** Automatically fills in credentials and logs you into the Portal, E-Learning, and TDTU WiFi systems.
 * **Keep Alive:** Prevents auto-logout by continuously maintaining your session in the background.
-* **Independent Controls:** Turn the extension on or off separately for the Portal and E-Learning platforms.
-* **Smart Recognition:** Automatically detects login forms and resolves "Already logged in" conflicts on Moodle.
+* **Independent Controls:** Turn the extension on or off separately for the Portal, E-Learning, and WiFi platforms.
+* **Smart Recognition:** Automatically detects login forms, resolves "Already logged in" conflicts on Moodle, and guards against infinite retry loops on FortiGate WiFi portals.
+* **TDTU WiFi Auto-Login:** Dedicated **WiFi** tab supporting TDTU FortiGate captive portals (such as `wifilib.tdtu.edu.vn:1003`), with an option to reuse your saved Portal account or configure separate WiFi credentials.
 
 ### New in Version 1.1
 

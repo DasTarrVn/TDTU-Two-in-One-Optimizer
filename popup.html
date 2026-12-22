@@ -63,6 +63,11 @@
             border-bottom: 2px solid #1976d2;
         }
 
+        .tab.active.wifi-tab {
+            color: #2e7d32;
+            border-bottom: 2px solid #2e7d32;
+        }
+
         .content {
             padding: 15px;
         }
@@ -126,6 +131,18 @@
             opacity: 1;
         }
 
+        .collapsible-fields {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .collapsible-fields.expanded {
+            max-height: 200px;
+            opacity: 1;
+        }
+
         .sub-options .checkbox-group {
             margin-bottom: 8px;
         }
@@ -185,6 +202,14 @@
             background-color: #115293;
         }
 
+        .btn-wifi {
+            background-color: #2e7d32;
+        }
+
+        .btn-wifi:hover {
+            background-color: #1b5e20;
+        }
+
         .btn-dark {
             background-color: #555;
         }
@@ -221,6 +246,7 @@
     <div class="tabs">
         <div class="tab active portal-tab" id="tabPortal">Portal</div>
         <div class="tab elearn-tab" id="tabElearn">E-Learning</div>
+        <div class="tab wifi-tab" id="tabWifi">WiFi</div>
     </div>
 
     <div class="content">
@@ -294,6 +320,27 @@
             <div class="checkbox-group">
                 <input type="checkbox" id="elearnAutoDashboard">
                 <label for="elearnAutoDashboard">Auto Move to Dashboard</label>
+            </div>
+        </div>
+
+        <div id="settingsWifi" class="site-settings">
+            <div class="checkbox-group">
+                <input type="checkbox" id="wifiUsePortalAccount">
+                <label for="wifiUsePortalAccount">Use Portal Account</label>
+            </div>
+            <div id="wifiCredentials" class="collapsible-fields expanded">
+                <div class="input-group">
+                    <label for="wifiUsername">WiFi Username:</label>
+                    <input type="text" id="wifiUsername" placeholder="Enter WiFi Username">
+                </div>
+                <div class="input-group">
+                    <label for="wifiPassword">WiFi Password:</label>
+                    <input type="password" id="wifiPassword" placeholder="Enter WiFi Password">
+                </div>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="wifiAutoLogin">
+                <label for="wifiAutoLogin">Auto Login WiFi</label>
             </div>
         </div>
 
